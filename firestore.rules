@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ✅ Vehicle Selections - ทุกคนอ่านได้, เขียนได้เฉพาะของตัวเอง
+    match /vehicle_selections/{userId} {
+      allow read: if request.auth != null; // ทุกคนที่ล็อกอินอ่านได้
+      allow write: if request.auth != null && request.auth.uid == userId; // เขียนได้เฉพาะของตัวเอง
+      allow delete: if request.auth != null && request.auth.uid == userId; // ลบได้เฉพาะของตัวเอง
+    }
+    
+    // ✅ Members collection - อ่านได้ทุกคน, เขียนได้เฉพาะของตัวเอง
+    match /members/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // ✅ Logistics/shipping - อ่านได้ทุกคน, เขียนได้เฉพาะของตัวเอง
+    match /Logistics/shipping/{userId}/{document=**} {
+      allow read: if request.auth != null; // ทุกคนอ่านได้เพื่อดูข้อมูล shipped ของคนอื่น
+      allow write: if request.auth != null && request.auth.uid == userId; // เขียนได้เฉพาะของตัวเอง
+    }
+    
+    // ✅ Transfer logs - ทุกคนอ่านได้, ระบบเขียนได้
+    match /Logistics/transfer_logs/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // อนุญาตให้เขียนเพื่อบันทึก transfer logs
+    }
+    
+    // ✅ Vehicle Schedules collection
+    match /vehicle_schedules/{document} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+    
+    // ✅ Routes collection - อ่านได้ทุกคน
+    match /routes/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // อนุญาตให้ sync ข้อมูล
+    }
+    
+    // ✅ Default: ปฏิเสธทุกอย่างที่ไม่ได้ระบุไว้
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
